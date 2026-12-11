@@ -1,0 +1,1251 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leafwise AI — Plant Learning Studio</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap');
+
+:root {
+  --bg:#101a16;
+  --panel:#1a2921;
+  --panel2:#24372c;
+  --green:#a8e6a3;
+  --lime:#d1efaa;
+  --text:#f4f8f1;
+  --muted:#9eafa1;
+  --border:rgba(255,255,255,.09);
+}
+
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  min-height:100vh;
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  background:
+    radial-gradient(ellipse at 10% 0%,#284d34,transparent 40%),
+    radial-gradient(ellipse at 100% 90%,#174238,transparent 35%),
+    var(--bg);
+}
+
+button,input { font:inherit; }
+button { cursor:pointer; }
+
+.app {
+  width:min(1120px,94%);
+  margin:auto;
+  padding:28px 0 50px;
+}
+
+header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin-bottom:42px;
+}
+
+.brand {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  font:800 24px 'Outfit',sans-serif;
+}
+
+.brand-icon {
+  width:44px;
+  height:44px;
+  display:grid;
+  place-items:center;
+  border-radius:15px;
+  background:linear-gradient(135deg,#c7f0a5,#5ac18d);
+  color:#163323;
+  font-size:25px;
+}
+
+.status {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:9px 13px;
+  border:1px solid var(--border);
+  border-radius:30px;
+  background:#ffffff09;
+  color:var(--muted);
+  font-size:11px;
+}
+
+.status-dot {
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#d8b36c;
+}
+
+.status.ready .status-dot {
+  background:#8ce6a2;
+  box-shadow:0 0 10px #8ce6a2;
+}
+
+.hero { margin-bottom:27px; }
+
+.eyebrow {
+  color:var(--green);
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:3px;
+}
+
+h1 {
+  font:800 clamp(36px,6vw,57px) 'Outfit',sans-serif;
+  letter-spacing:-2px;
+  line-height:1.08;
+  margin:12px 0;
+}
+
+h1 span { color:var(--green); }
+
+.hero p {
+  max-width:660px;
+  color:var(--muted);
+  font-size:14px;
+  line-height:1.8;
+}
+
+.stats {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  margin:25px 0;
+}
+
+.stat {
+  padding:17px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:15px;
+}
+
+.stat strong {
+  display:block;
+  color:var(--green);
+  font:800 27px 'Outfit',sans-serif;
+}
+
+.stat small {
+  color:var(--muted);
+  font-size:11px;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:18px;
+  align-items:start;
+}
+
+.panel {
+  min-width:0;
+  padding:21px;
+  background:rgba(26,41,33,.96);
+  border:1px solid var(--border);
+  border-radius:19px;
+  box-shadow:0 18px 45px #0002;
+}
+
+.panel h2 {
+  font:700 20px 'Outfit',sans-serif;
+  margin:0 0 7px;
+}
+
+.description {
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.7;
+  margin:0 0 17px;
+}
+
+.preview {
+  position:relative;
+  aspect-ratio:4/3;
+  overflow:hidden;
+  display:grid;
+  place-items:center;
+  border-radius:14px;
+  border:1px solid var(--border);
+  background:linear-gradient(135deg,#2a4131,#111b15);
+}
+
+.preview img,
+.preview video {
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  display:none;
+}
+
+.preview video { transform:scaleX(-1); }
+
+.placeholder {
+  padding:20px;
+  text-align:center;
+  color:var(--muted);
+}
+
+.placeholder span {
+  display:block;
+  font-size:46px;
+  margin-bottom:10px;
+}
+
+.placeholder strong {
+  display:block;
+  color:white;
+  font-size:14px;
+}
+
+.placeholder small {
+  display:block;
+  margin-top:7px;
+  font-size:11px;
+}
+
+.actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:9px;
+  margin-top:13px;
+}
+
+.btn {
+  padding:12px 14px;
+  border:0;
+  border-radius:11px;
+  font-size:12px;
+  font-weight:800;
+  transition:.2s;
+}
+
+.btn:hover:not(:disabled) {
+  transform:translateY(-2px);
+  filter:brightness(1.1);
+}
+
+.btn:disabled {
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+.primary {
+  background:linear-gradient(110deg,#b6eca4,#65c991);
+  color:#173323;
+}
+
+.secondary {
+  background:var(--panel2);
+  color:white;
+  border:1px solid var(--border);
+}
+
+.full { width:100%; }
+
+.field { margin-top:17px; }
+
+.field label {
+  display:block;
+  color:#c8d9c9;
+  font-size:11px;
+  font-weight:800;
+  margin-bottom:8px;
+}
+
+.field input {
+  width:100%;
+  padding:13px;
+  color:white;
+  background:#111c16;
+  border:1px solid var(--border);
+  border-radius:10px;
+  outline:none;
+}
+
+.field input:focus { border-color:var(--green); }
+.field input::placeholder { color:#728779; }
+
+.message {
+  margin-top:13px;
+  padding:11px 12px;
+  border-radius:10px;
+  color:#bce9bf;
+  background:#a8e6a30d;
+  border:1px solid #a8e6a322;
+  font-size:11px;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+
+.message.error {
+  color:#ffb7b7;
+  background:#ff77770c;
+  border-color:#ff777733;
+}
+
+.message:empty { display:none; }
+
+.hidden { display:none !important; }
+
+.result {
+  display:none;
+  margin-top:16px;
+  padding:18px;
+  border-radius:14px;
+  background:linear-gradient(135deg,#2b4734,#20352a);
+  border:1px solid #a8e6a344;
+}
+
+.result.visible { display:block; }
+
+.result-label {
+  color:var(--green);
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:2px;
+}
+
+.result h3 {
+  margin:9px 0;
+  font:800 27px 'Outfit',sans-serif;
+  overflow-wrap:anywhere;
+}
+
+.result p {
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.7;
+}
+
+.bar {
+  height:7px;
+  overflow:hidden;
+  background:#ffffff20;
+  border-radius:20px;
+  margin:13px 0 7px;
+}
+
+.bar-fill {
+  width:0;
+  height:100%;
+  background:linear-gradient(90deg,#76ce8c,#d1efaa);
+  transition:width .5s;
+}
+
+.bar-caption {
+  color:var(--green);
+  font-size:11px;
+}
+
+.library { margin-top:19px; }
+
+.library-heading {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-bottom:15px;
+}
+
+.library-heading h2 {
+  font:700 20px 'Outfit',sans-serif;
+  margin:0;
+}
+
+.library-heading small {
+  color:var(--muted);
+  font-size:11px;
+}
+
+.plant-list {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+
+.plant-card {
+  min-width:0;
+  padding:13px;
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:12px;
+}
+
+.plant-card strong {
+  display:block;
+  font-size:13px;
+  overflow-wrap:anywhere;
+}
+
+.plant-card small {
+  display:block;
+  color:var(--muted);
+  font-size:10px;
+  margin-top:5px;
+}
+
+.plant-card button {
+  margin-top:10px;
+  padding:7px 9px;
+  border:0;
+  border-radius:8px;
+  color:#ffb2b2;
+  background:#ff777714;
+  font-size:10px;
+}
+
+.empty {
+  grid-column:1/-1;
+  padding:23px 10px;
+  border:1px dashed var(--border);
+  border-radius:13px;
+  text-align:center;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.7;
+}
+
+.empty span {
+  display:block;
+  font-size:30px;
+  margin-bottom:8px;
+}
+
+.suggestions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin-top:11px;
+}
+
+.suggestions button {
+  padding:7px 10px;
+  border:1px solid #a8e6a333;
+  background:#a8e6a30c;
+  color:#c5edc4;
+  border-radius:20px;
+  font-size:10px;
+}
+
+.suggestions button:hover { background:#a8e6a322; }
+
+.tips {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:11px;
+  margin-top:19px;
+}
+
+.tip {
+  padding:14px;
+  border:1px solid var(--border);
+  border-radius:13px;
+  background:#ffffff06;
+}
+
+.tip span { font-size:23px; }
+.tip strong { display:block; font-size:12px; margin:8px 0 5px; }
+.tip p { color:var(--muted); font-size:10px; line-height:1.6; margin:0; }
+
+footer {
+  margin-top:28px;
+  text-align:center;
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.8;
+}
+
+@media(max-width:760px) {
+  .grid { grid-template-columns:1fr; }
+}
+
+@media(max-width:450px) {
+  .app { width:94%; padding-top:19px; }
+  .panel { padding:15px; }
+  .stats { gap:7px; }
+  .stat { padding:12px 8px; }
+  .stat strong { font-size:23px; }
+  .tips { grid-template-columns:1fr; }
+  .brand { font-size:20px; }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">🌿</div>
+    LEAFWISE
+  </div>
+  <div class="status" id="status">
+    <span class="status-dot"></span>
+    <span id="statusText">LOADING AI</span>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="eyebrow">YOUR PERSONAL PLANT LEARNING STUDIO</div>
+  <h1>Teach AI about<br><span>your garden.</span></h1>
+  <p>
+    Upload photographs of leaves and flowers, give each plant a name,
+    and build your own collection. Then test the AI with new photographs.
+  </p>
+</section>
+
+<section class="stats">
+  <div class="stat">
+    <strong id="plantCount">0</strong>
+    <small>Plant names learned</small>
+  </div>
+  <div class="stat">
+    <strong id="photoCount">0</strong>
+    <small>Training photographs</small>
+  </div>
+  <div class="stat">
+    <strong id="aiCount">...</strong>
+    <small>AI model</small>
+  </div>
+</section>
+
+<main class="grid">
+
+  <section class="panel">
+    <h2>🌱 Teach the AI</h2>
+    <p class="description">
+      Select a photograph, enter the correct plant name, and save it
+      as a training example.
+    </p>
+
+    <div class="preview">
+      <img id="teachImage" alt="Selected training plant">
+      <video id="cameraVideo" autoplay muted playsinline></video>
+      <div class="placeholder" id="teachPlaceholder">
+        <span>🍃</span>
+        <strong>No photograph selected</strong>
+        <small>Choose a flower or leaf photograph below.</small>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn secondary" id="chooseTeach">📁 Choose photo</button>
+      <button class="btn secondary" id="openCamera">📷 Camera</button>
+      <button class="btn secondary hidden" id="capturePhoto">Capture photo</button>
+    </div>
+
+    <input class="hidden" id="teachFile" type="file" accept="image/*">
+
+    <div class="field">
+      <label for="plantName">PLANT NAME</label>
+      <input id="plantName" maxlength="60"
+             placeholder="Example: Rose">
+    </div>
+
+    <div class="suggestions" id="suggestions">
+      <button type="button" data-name="Rose">Rose</button>
+      <button type="button" data-name="Sunflower">Sunflower</button>
+      <button type="button" data-name="Daisy">Daisy</button>
+      <button type="button" data-name="Tulip">Tulip</button>
+      <button type="button" data-name="Lavender">Lavender</button>
+      <button type="button" data-name="Fern">Fern</button>
+      <button type="button" data-name="Monstera">Monstera</button>
+      <button type="button" data-name="Basil">Basil</button>
+    </div>
+
+    <button class="btn primary full" id="teachButton" style="margin-top:16px" disabled>
+      ✨ TEACH AI THIS PLANT
+    </button>
+
+    <div class="message" id="teachMessage"></div>
+  </section>
+
+  <section class="panel">
+    <h2>🔍 Identify a plant</h2>
+    <p class="description">
+      Choose a new photograph. The AI will compare it with your
+      saved training examples.
+    </p>
+
+    <div class="preview">
+      <img id="identifyImage" alt="Photograph to identify">
+      <div class="placeholder" id="identifyPlaceholder">
+        <span>🔎</span>
+        <strong>Ready to investigate?</strong>
+        <small>Select a photograph of a plant.</small>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn secondary full" id="chooseIdentify">
+        📁 Choose identification photo
+      </button>
+    </div>
+
+    <input class="hidden" id="identifyFile" type="file" accept="image/*">
+
+    <button class="btn primary full" id="identifyButton"
+            style="margin-top:15px" disabled>
+      🌿 IDENTIFY THIS PLANT
+    </button>
+
+    <div class="message" id="identifyMessage"></div>
+
+    <div class="result" id="result">
+      <div class="result-label">CLOSEST MATCH IN YOUR COLLECTION</div>
+      <h3 id="resultName">Plant name</h3>
+      <p id="resultDescription"></p>
+      <div class="bar">
+        <div class="bar-fill" id="resultBar"></div>
+      </div>
+      <div class="bar-caption" id="resultScore"></div>
+      <p id="otherMatches"></p>
+    </div>
+  </section>
+
+</main>
+
+<section class="panel library">
+  <div class="library-heading">
+    <h2>📚 My Plant Library</h2>
+    <small id="libraryCount">0 examples</small>
+  </div>
+
+  <div class="plant-list" id="plantList"></div>
+
+  <div class="actions">
+    <button class="btn secondary full" id="exportButton">
+      ↓ Export training collection
+    </button>
+    <button class="btn secondary full" id="importButton">
+      ↑ Import training collection
+    </button>
+    <input class="hidden" id="importFile" type="file" accept=".json,application/json">
+  </div>
+  <div class="message" id="libraryMessage"></div>
+</section>
+
+<section class="tips">
+  <div class="tip">
+    <span>📸</span>
+    <strong>Take clear photos</strong>
+    <p>Keep the leaf or flower in focus and avoid cluttered backgrounds.</p>
+  </div>
+  <div class="tip">
+    <span>🌞</span>
+    <strong>Use natural light</strong>
+    <p>Good lighting helps the AI compare photographs more consistently.</p>
+  </div>
+  <div class="tip">
+    <span>🧠</span>
+    <strong>Teach several examples</strong>
+    <p>Try three or more photographs of each plant from different angles.</p>
+  </div>
+</section>
+
+<footer>
+  LEAFWISE · Explore, learn and discover.<br>
+  Your photographs and training examples are stored in this browser.
+  AI suggestions are not guaranteed botanical identifications.
+</footer>
+
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+
+  // A new key keeps this version's training data separate
+  // from the previous, incompatible experiment.
+  const STORAGE_KEY = "leafwise-training-v2";
+  const MODEL_ID = "mobilenet-v1-alpha1";
+  const MAX_EXAMPLES = 100;
+
+  let model = null;
+  let examples = [];
+  let teachPhoto = null;
+  let identifyPhoto = null;
+  let cameraStream = null;
+  let busy = false;
+
+  function message(id, text, error = false) {
+    const element = $(id);
+    element.textContent = text;
+    element.classList.toggle("error", error);
+  }
+
+  function setStatus(ready, text) {
+    $("status").classList.toggle("ready", ready);
+    $("statusText").textContent = text;
+    $("aiCount").textContent = ready ? "READY" : "WAIT";
+  }
+
+  function loadExamples() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      if (!Array.isArray(saved)) return [];
+
+      return saved.filter(item =>
+        item &&
+        item.model === MODEL_ID &&
+        typeof item.name === "string" &&
+        Array.isArray(item.vector) &&
+        item.vector.length > 0 &&
+        item.vector.every(Number.isFinite)
+      );
+    } catch {
+      return [];
+    }
+  }
+
+  function saveExamples() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(examples));
+      return true;
+    } catch (error) {
+      message(
+        "teachMessage",
+        "Browser storage is full. Export your collection or remove some examples.",
+        true
+      );
+      return false;
+    }
+  }
+
+  function updateStats() {
+    const plantNames = new Set(examples.map(item => item.name));
+    $("plantCount").textContent = plantNames.size;
+    $("photoCount").textContent = examples.length;
+    $("libraryCount").textContent =
+      examples.length + " training photographs";
+  }
+
+  function renderLibrary() {
+    const container = $("plantList");
+    container.replaceChildren();
+
+    const groups = new Map();
+
+    examples.forEach(item => {
+      groups.set(item.name, (groups.get(item.name) || 0) + 1);
+    });
+
+    if (groups.size === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.innerHTML = "<span>🌿</span>Your collection is empty.<br>Teach the AI its first plant!";
+      container.appendChild(empty);
+    } else {
+      [...groups.entries()]
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .forEach(([name, count]) => {
+          const card = document.createElement("div");
+          card.className = "plant-card";
+
+          const title = document.createElement("strong");
+          title.textContent = "🌱 " + name;
+
+          const details = document.createElement("small");
+          details.textContent = count + " saved photo" + (count === 1 ? "" : "s");
+
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.textContent = "Remove plant";
+
+          remove.addEventListener("click", () => {
+            if (!confirm("Remove all training photos labelled " + name + "?")) return;
+
+            examples = examples.filter(item => item.name !== name);
+            saveExamples();
+            renderLibrary();
+            $("result").classList.remove("visible");
+          });
+
+          card.append(title, details, remove);
+          container.appendChild(card);
+        });
+    }
+
+    updateStats();
+  }
+
+  function makePreview(file, image, placeholder, callback) {
+    if (!file || !file.type.startsWith("image/")) {
+      message("teachMessage", "Please choose an image file.", true);
+      return;
+    }
+
+    if (file.size > 12 * 1024 * 1024) {
+      message("teachMessage", "Please choose an image smaller than 12 MB.", true);
+      return;
+    }
+
+    const url = URL.createObjectURL(file);
+
+    image.onload = () => {
+      URL.revokeObjectURL(url);
+      image.style.display = "block";
+      placeholder.style.display = "none";
+      callback(image);
+    };
+
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      message("teachMessage", "The image could not be opened.", true);
+    };
+
+    image.src = url;
+  }
+
+  function toCanvas(source) {
+    const width = source.videoWidth || source.naturalWidth;
+    const height = source.videoHeight || source.naturalHeight;
+
+    if (!width || !height) {
+      throw new Error("The photograph has not loaded yet.");
+    }
+
+    const max = 400;
+    const scale = Math.min(1, max / Math.max(width, height));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+
+    const context = canvas.getContext("2d");
+    context.drawImage(source, 0, 0, canvas.width, canvas.height);
+
+    return canvas;
+  }
+
+  async function extractFeatures(source) {
+    if (!model) throw new Error("The AI model is still loading.");
+
+    const canvas = toCanvas(source);
+
+    // MobileNet v1 produces the image feature vector.
+    const tensor = model.infer(canvas, true);
+
+    try {
+      const data = await tensor.data();
+      const vector = Array.from(data);
+
+      if (!vector.length || !vector.every(Number.isFinite)) {
+        throw new Error("The AI could not analyse this photograph.");
+      }
+
+      return vector;
+    } finally {
+      tensor.dispose();
+    }
+  }
+
+  function cosineSimilarity(a, b) {
+    if (a.length !== b.length) return -1;
+
+    let dot = 0;
+    let normA = 0;
+    let normB = 0;
+
+    for (let i = 0; i < a.length; i++) {
+      dot += a[i] * b[i];
+      normA += a[i] * a[i];
+      normB += b[i] * b[i];
+    }
+
+    if (!normA || !normB) return -1;
+
+    return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+  }
+
+  async function loadAI() {
+    try {
+      if (!window.tf || !window.mobilenet) {
+        throw new Error("AI libraries did not load. Check your internet connection.");
+      }
+
+      await tf.ready();
+
+      model = await mobilenet.load({
+        version: 1,
+        alpha: 1.0
+      });
+
+      setStatus(true, "AI READY");
+      message("teachMessage", "AI is ready. Choose a plant photograph to begin learning.");
+      $("teachButton").disabled = false;
+      $("identifyButton").disabled = false;
+
+    } catch (error) {
+      console.error("Model loading error:", error);
+      setStatus(false, "AI ERROR");
+      message("teachMessage", error.message, true);
+      message("identifyMessage", "The AI model could not load. Refresh and try again.", true);
+    }
+  }
+
+  // Suggested names only fill the name field.
+  // They do not create training examples.
+  document.querySelectorAll("[data-name]").forEach(button => {
+    button.addEventListener("click", () => {
+      $("plantName").value = button.dataset.name;
+      $("plantName").focus();
+    });
+  });
+
+  $("chooseTeach").addEventListener("click", () => $("teachFile").click());
+
+  $("teachFile").addEventListener("change", event => {
+    const file = event.target.files[0];
+
+    if (file) {
+      stopCamera();
+
+      makePreview(file, $("teachImage"), $("teachPlaceholder"), image => {
+        teachPhoto = image;
+        message("teachMessage", "Photograph selected! Now enter the plant's name and click Teach AI.");
+      });
+    }
+
+    event.target.value = "";
+  });
+
+  $("chooseIdentify").addEventListener("click", () => $("identifyFile").click());
+
+  $("identifyFile").addEventListener("change", event => {
+    const file = event.target.files[0];
+
+    if (file) {
+      makePreview(file, $("identifyImage"), $("identifyPlaceholder"), image => {
+        identifyPhoto = image;
+        $("result").classList.remove("visible");
+        message("identifyMessage", "Photograph selected. Click Identify This Plant to compare it.");
+      });
+    }
+
+    event.target.value = "";
+  });
+
+  async function stopCamera() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+      cameraStream = null;
+    }
+
+    $("cameraVideo").srcObject = null;
+    $("cameraVideo").style.display = "none";
+    $("capturePhoto").classList.add("hidden");
+  }
+
+  $("openCamera").addEventListener("click", async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      message("teachMessage", "Camera access needs HTTPS or localhost. You can upload a photo instead.", true);
+      return;
+    }
+
+    try {
+      await stopCamera();
+
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false
+      });
+
+      const video = $("cameraVideo");
+      video.srcObject = cameraStream;
+      await video.play();
+
+      $("teachImage").style.display = "none";
+      $("teachPlaceholder").style.display = "none";
+      video.style.display = "block";
+      $("capturePhoto").classList.remove("hidden");
+
+      message("teachMessage", "Camera ready. Point it at a flower or leaf and capture your photo.");
+
+    } catch (error) {
+      console.error(error);
+      message("teachMessage", "Could not open the camera. Check browser permissions or upload a photo.", true);
+    }
+  });
+
+  $("capturePhoto").addEventListener("click", async () => {
+    const video = $("cameraVideo");
+
+    try {
+      const canvas = toCanvas(video);
+      const image = $("teachImage");
+
+      image.src = canvas.toDataURL("image/jpeg", 0.9);
+      image.style.display = "block";
+      $("cameraVideo").style.display = "none";
+
+      await stopCamera();
+
+      teachPhoto = image;
+      $("teachPlaceholder").style.display = "none";
+
+      message("teachMessage", "Photo captured! Enter the plant's name and click Teach AI.");
+
+    } catch (error) {
+      message("teachMessage", error.message, true);
+    }
+  });
+
+  $("teachButton").addEventListener("click", async () => {
+    if (busy) return;
+
+    if (!model) {
+      message("teachMessage", "Please wait until the AI is ready.", true);
+      return;
+    }
+
+    if (!teachPhoto) {
+      message("teachMessage", "First choose or capture a flower or leaf photograph.", true);
+      return;
+    }
+
+    const name = $("plantName").value.trim();
+
+    if (!name) {
+      message("teachMessage", "Enter the correct name of this plant first.", true);
+      $("plantName").focus();
+      return;
+    }
+
+    if (examples.length >= MAX_EXAMPLES) {
+      message("teachMessage", "The collection has reached its 100-photo limit.", true);
+      return;
+    }
+
+    busy = true;
+    const button = $("teachButton");
+    button.disabled = true;
+    button.textContent = "🧠 LEARNING...";
+
+    try {
+      const vector = await extractFeatures(teachPhoto);
+
+      const newExample = {
+        id: Date.now().toString() + Math.random().toString(16).slice(2),
+        model: MODEL_ID,
+        name,
+        vector
+      };
+
+      examples.push(newExample);
+
+      if (!saveExamples()) {
+        examples.pop();
+        return;
+      }
+
+      renderLibrary();
+      $("plantName").value = "";
+
+      message(
+        "teachMessage",
+        "Success! One photo of " + name + " has been added to your AI training collection. Add more photos of this plant to improve comparisons."
+      );
+
+    } catch (error) {
+      console.error(error);
+      message("teachMessage", error.message, true);
+    } finally {
+      busy = false;
+      button.disabled = !model;
+      button.textContent = "✨ TEACH AI THIS PLANT";
+    }
+  });
+
+  $("identifyButton").addEventListener("click", async () => {
+    if (busy) return;
+
+    if (!model) {
+      message("identifyMessage", "Please wait until the AI is ready.", true);
+      return;
+    }
+
+    if (!identifyPhoto) {
+      message("identifyMessage", "Choose a photograph first.", true);
+      return;
+    }
+
+    if (!examples.length) {
+      message("identifyMessage", "Your training collection is empty. Teach the AI a plant first.", true);
+      return;
+    }
+
+    busy = true;
+    const button = $("identifyButton");
+    button.disabled = true;
+    button.textContent = "🔍 ANALYSING...";
+
+    try {
+      const queryVector = await extractFeatures(identifyPhoto);
+
+      // Compare the new image against every saved training example.
+      const grouped = new Map();
+
+      examples.forEach(example => {
+        const score = cosineSimilarity(queryVector, example.vector);
+
+        if (score < 0) return;
+
+        if (!grouped.has(example.name)) {
+          grouped.set(example.name, []);
+        }
+
+        grouped.get(example.name).push(score);
+      });
+
+      const rankings = [...grouped.entries()].map(([name, scores]) => {
+        scores.sort((a, b) => b - a);
+
+        // Use up to three closest examples for each plant.
+        const closest = scores.slice(0, 3);
+        const average = closest.reduce((sum, value) => sum + value, 0) /
+          closest.length;
+
+        return { name, score: average };
+      }).sort((a, b) => b.score - a.score);
+
+      if (!rankings.length) {
+        throw new Error("No compatible training examples were found.");
+      }
+
+      const best = rankings[0];
+
+      // This is a similarity index, not a probability of correct identification.
+      const similarity = Math.max(0, Math.min(100, best.score * 100));
+
+      $("resultName").textContent = best.name;
+      $("resultDescription").textContent =
+        "This is the closest match among the plant photographs you taught the AI.";
+
+      $("resultBar").style.width = similarity.toFixed(1) + "%";
+      $("resultScore").textContent =
+        "Image similarity index: " + similarity.toFixed(1) + "%";
+
+      const alternatives = rankings.slice(1, 4);
+
+      $("otherMatches").textContent = alternatives.length
+        ? "Other possible matches: " +
+          alternatives.map(item => item.name).join(", ")
+        : "No other plant names in your collection.";
+
+      $("result").classList.add("visible");
+
+      if (best.score < 0.55) {
+        message(
+          "identifyMessage",
+          "The match is weak. The AI may not recognise this plant. Try clearer photographs and more training examples."
+        );
+      } else {
+        message(
+          "identifyMessage",
+          "Comparison complete! The result is the closest match in your personal collection."
+        );
+      }
+
+    } catch (error) {
+      console.error(error);
+      message("identifyMessage", error.message, true);
+    } finally {
+      busy = false;
+      button.disabled = !model;
+      button.textContent = "🌿 IDENTIFY THIS PLANT";
+    }
+  });
+
+  $("exportButton").addEventListener("click", () => {
+    const blob = new Blob(
+      [JSON.stringify(examples)],
+      { type: "application/json" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "leafwise-training-collection.json";
+    link.click();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  $("importButton").addEventListener("click", () => {
+    $("importFile").click();
+  });
+
+  $("importFile").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    try {
+      const imported = JSON.parse(await file.text());
+
+      if (!Array.isArray(imported)) {
+        throw new Error("This is not a valid Leafwise collection.");
+      }
+
+      const valid = imported.filter(item =>
+        item &&
+        item.model === MODEL_ID &&
+        typeof item.name === "string" &&
+        item.name.length > 0 &&
+        item.name.length <= 60 &&
+        Array.isArray(item.vector) &&
+        item.vector.length > 0 &&
+        item.vector.every(Number.isFinite)
+      );
+
+      if (valid.length + examples.length > MAX_EXAMPLES) {
+        throw new Error("Import would exceed the 100-photo limit.");
+      }
+
+      const oldLength = examples.length;
+      examples.push(...valid);
+
+      if (!saveExamples()) {
+        examples.splice(oldLength);
+        return;
+      }
+
+      renderLibrary();
+      message("libraryMessage", valid.length + " training examples imported successfully.");
+
+    } catch (error) {
+      message("libraryMessage", error.message, true);
+    }
+
+    event.target.value = "";
+  });
+
+  // Load saved examples and the AI model.
+  examples = loadExamples();
+  renderLibrary();
+  setStatus(false, "LOADING AI");
+  loadAI();
+
+  window.addEventListener("pagehide", stopCamera);
+})();
+</script>
+</body>
+</html>
